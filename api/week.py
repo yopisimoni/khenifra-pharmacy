@@ -65,6 +65,9 @@ def current_week_pharmacy(key, index, lookup):
     if not isinstance(extra, dict):
         raise ValueError("Invalid weekly contact record")
     # Explicit owner-supplied contact fields take precedence; do not infer values.
+    unverified = extra.get("contactVerified") is False
+    phone_review = unverified and bool(extra.get("phone"))
+    address_review = unverified and bool(extra.get("address"))
     data = {**data, **{field: extra[field] for field in ("nameFr", "phone", "address")
                        if isinstance(extra.get(field), str) and extra[field].strip()}}
     # Original pharmacist duty source establishes the weekly appointment;
@@ -83,11 +86,11 @@ def current_week_pharmacy(key, index, lookup):
         "nameAr": NAMES.get(key, key),
         "nameFr": name_fr,
         "phone": phone,
-        "phoneNeedsReview": not bool(phone.strip()),
+        "phoneNeedsReview": phone_review or not bool(phone.strip()),
         "address": data.get("address", ""),
-        "addressNeedsReview": not bool(data.get("address", "").strip()),
+        "addressNeedsReview": address_review or not bool(data.get("address", "").strip()),
         "verified": False,
-        "source": "CRPOS weekly schedule; contact details from supplied local pharmacy directory",
+        "source": ("CRPOS weekly schedule; contact details require independent confirmation" if unverified else "CRPOS weekly schedule; contact details from supplied local pharmacy directory"),
     }
 
 def get_current_week(now=None):
